@@ -1,0 +1,6 @@
+{
+  "name": "Solvyr AI",
+  "description": "Solvyr AI — an intelligent chat and voice assistant with streaming replies, multimodal vision, and live screen help.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Solvyr AI — Interactive Web App</title>
+  <style>
+    :root {
+      --accent-h: 214;
+      --accent-s: 84%;
+      --accent-l: 54%;
+      --accent: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
+      --accent-soft: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.16);
+      --accent-glow: hsla(var(--accent-h), var(--accent-s), var(--accent-l), 0.42);
+      --bg: #0b101b;
+      --surface: #121a2b;
+      --surface-2: #182338;
+      --surface-3: #202e47;
+      --text: #eef3ff;
+      --text-muted: #98a8c7;
+      --border: rgba(255, 255, 255, 0.1);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      --radius: 18px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4f7fc;
+      --surface: #ffffff;
+      --surface-2: #edf2fa;
+      --surface-3: #e1e9f6;
+      --text: #101726;
+      --text-muted: #55647e;
+      --border: rgba(16, 23, 38, 0.11);
+      --shadow: 0 12px 28px rgba(18, 30, 54, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    /* Top App Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.08rem;
+      letter-spacing: -0.02em;
+    }
+
+    .orb-mini {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffffaa, var(--accent) 55%, #091326 100%);
+      box-shadow: 0 0 16px var(--accent-glow);
+      animation: pulseOrb 3s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulseOrb {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 12px var(--accent-glow); }
+      50% { transform: scale(1.08); box-shadow: 0 0 22px var(--accent-glow); }
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      min-width: 42px;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    /* Chat Area */
+    .chat-box {
+      flex: 1;
+      min-height: 340px;
+      max-height: 58vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .welcome-card {
+      margin: auto;
+      text-align: center;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 10px;
+    }
+
+    .welcome-orb {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffffcc, var(--accent) 55%, #071022 100%);
+      box-shadow: 0 0 32px var(--accent-glow);
+      animation: pulseOrb 3.2s ease-in-out infinite;
+    }
+
+    .starter-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    .chip {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 86%;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .bubble {
+      padding: 12px 15px;
+      border-radius: 16px;
+      line-height: 1.5;
+      font-size: 0.94rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.user .bubble {
+      background: var(--accent);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.ai .bubble {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-action {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-action:hover,
+    .mini-action.active {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .suggest-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    /* Live Orb & Comment Bar */
+    .live-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+    }
+
+    .live-strip.open {
+      display: flex;
+    }
+
+    .live-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.86rem;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .live-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-muted);
+    }
+
+    /* Composer */
+    .composer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .composer input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 0.96rem;
+      padding: 6px 4px;
+      min-width: 0;
+    }
+
+    /* App Maker / Preview */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .field {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      outline: none;
+    }
+
+    .field:focus {
+      border-color: var(--accent);
+    }
+
+    textarea.code-area {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.83rem;
+      min-height: 180px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .preview-frame-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid var(--border);
+    }
+
+    iframe#liveFrame {
+      width: 100%;
+      height: 360px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+      transition: width 0.25s ease;
+    }
+
+    /* Theme Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 10, 20, 0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .swatch {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      transition: transform 0.15s ease;
+    }
+
+    .swatch.active {
+      border-color: var(--text);
+      transform: scale(1.1);
+    }
+
+    .hue-slider {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      appearance: none;
+      background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+      outline: none;
+    }
+
+    canvas#gifCanvas {
+      width: 100%;
+      max-width: 340px;
+      height: 200px;
+      border-radius: 14px;
+      background: #080d18;
+      border: 1px solid var(--border);
+      align-self: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="orb-mini" aria-hidden="true"></div>
+      <span>Solvyr AI</span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="themeModeBtn" title="Toggle Dark/Light">Theme</button>
+      <button class="icon-btn" id="colorPickerBtn" title="Accent Colors">Colors</button>
+      <button class="icon-btn primary" id="downloadSelfBtn" title="Download solvyr_ai_.html">Download HTML</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Solvyr Navigation">
+    <button class="tab-btn active" data-tab="chatTab">Chat</button>
+    <button class="tab-btn" data-tab="studioTab">App Maker & Preview</button>
+    <button class="tab-btn" data-tab="filesTab">File Downloader</button>
+    <button class="tab-btn" data-tab="motionTab">GIF & Canvas</button>
+  </nav>
+
+  <main>
+    <!-- CHAT PANEL -->
+    <section class="panel active" id="chatTab">
+      <div class="live-strip" id="liveStrip">
+        <div class="live-status">
+          <div class="orb-mini" aria-hidden="true"></div>
+          <div>
+            <strong>Ok Solvyr Active</strong>
+            <div class="live-text" id="liveCommentText">Listening or ready for quick commands...</div>
+          </div>
+        </div>
+        <button class="mini-action" id="closeLiveStripBtn">Hide</button>
+      </div>
+
+      <div class="chat-box" id="chatBox">
+        <div class="welcome-card" id="welcomeCard">
+          <div class="welcome-orb"></div>
+          <h2>Solvyr AI Ready</h2>
+          <p style="color: var(--text-muted); font-size: 0.92rem;">
+            Concise answers, dynamic theme colors, Bulb follow-up ideas, and instant HTML/app export. Say "Ok Solvyr" or type below.
+          </p>
+          <div class="starter-grid">
+            <button class="chip starter-chip">Build a modern calculator app</button>
+            <button class="chip starter-chip">Summarize AI trends briefly</button>
+            <button class="chip starter-chip">Give me 3 productivity tips</button>
+            <button class="chip starter-chip">Create a JSON config template</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <button class="icon-btn" id="orbToggleBtn" title="Toggle Ok Solvyr Assistant">Orb</button>
+        <input id="chatInput" type="text" placeholder="Ask Solvyr AI anything..." autocomplete="off" />
+        <button class="icon-btn" id="micBtn" title="Voice Input">Mic</button>
+        <button class="icon-btn primary" id="sendBtn">Send</button>
+      </div>
+    </section>
+
+    <!-- APP MAKER & PREVIEW PANEL -->
+    <section class="panel" id="studioTab">
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <strong>Live Web App Editor & Preview</strong>
+          <div class="row">
+            <button class="chip vp-btn" data-width="340px">Mobile</button>
+            <button class="chip vp-btn" data-width="640px">Tablet</button>
+            <button class="chip vp-btn" data-width="100%">Full</button>
+          </div>
+        </div>
+        <div class="row">
+          <input class="field" id="studioFileName" value="my_solvyr_app.html" style="flex: 1; min-width: 180px;" />
+          <button class="icon-btn" id="runPreviewBtn">Run Preview</button>
+          <button class="icon-btn primary" id="downloadStudioAppBtn">Download App</button>
+        </div>
+        <textarea class="field code-area" id="studioCode"><!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body { font-family: system-ui; margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0f172a; color: #f8fafc; }
+    .card { padding: 24px; border-radius: 18px; background: #1e293b; border: 1px solid #38bdf8; text-align: center; max-width: 320px; }
+    button { margin-top: 12px; padding: 10px 18px; border: 0; border-radius: 999px; background: #38bdf8; color: #0f172a; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Solvyr Mini App</h2>
+    <p id="out">Tap run to test live interaction</p>
+    <button onclick="document.getElementById('out').textContent='Updated at ' + new Date().toLocaleTimeString()">Tap Me</button>
+  </div>
+</body>
+</html></textarea>
+        <div class="preview-frame-wrap">
+          <iframe id="liveFrame" sandbox="allow-scripts allow-modals" title="Solvyr App Preview"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILE DOWNLOADER PANEL -->
+    <section class="panel" id="filesTab">
+      <div class="card">
+        <strong>Create & Download Any File (Exact Extension)</strong>
+        <div class="row">
+          <button class="chip ext-chip" data-ext="html">.html</button>
+          <button class="chip ext-chip" data-ext="css">.css</button>
+          <button class="chip ext-chip" data-ext="js">.js</button>
+          <button class="chip ext-chip" data-ext="py">.py</button>
+          <button class="chip ext-chip" data-ext="json">.json</button>
+          <button class="chip ext-chip" data-ext="md">.md</button>
+          <button class="chip ext-chip" data-ext="txt">.txt</button>
+        </div>
+        <input class="field" id="customFileName" value="solvyr_data.json" placeholder="File name with extension" />
+        <textarea class="field code-area" id="customFileContent">{
+  "app": "Solvyr AI",
+  "version": "1.0.0",
+  "conciseMode": true,
+  "features": ["Dynamic Colors", "Bulb Suggest", "App Preview"]
+}</textarea>
+        <div class="row">
+          <button class="icon-btn primary" id="downloadCustomFileBtn">Download Exact File</button>
+          <button class="icon-btn" id="downloadFullSolvyrBtn">Download Ready solvyr_ai_.html</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOTION / CANVAS STUDIO -->
+    <section class="panel" id="motionTab">
+      <div class="card" style="align-items: center; text-align: center;">
+        <strong>Interactive Canvas Animation Studio</strong>
+        <canvas id="gifCanvas" width="340" height="200"></canvas>
+        <div class="row" style="justify-content: center;">
+          <button class="chip anim-chip" data-mode="orbit">Neon Orbit</button>
+          <button class="chip anim-chip" data-mode="wave">Pulse Wave</button>
+          <button class="chip anim-chip" data-mode="burst">Particle Burst</button>
+          <button class="icon-btn primary" id="saveCanvasPngBtn">Download Frame PNG</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- DYNAMIC COLOR PICKER MODAL -->
+  <div class="modal-backdrop" id="colorModal" role="dialog" aria-modal="true" aria-label="Theme Accent Selector">
+    <div class="modal">
+      <div class="row" style="justify-content: space-between;">
+        <strong>Customize Accent Color</strong>
+        <button class="icon-btn" id="closeColorModalBtn">Close</button>
+      </div>
+      <div class="swatch-row" id="swatchRow">
+        <button class="swatch active" data-h="214" data-s="84" style="background: hsl(214, 84%, 54%);" title="Cobalt"></button>
+        <button class="swatch" data-h="192" data-s="90" style="background: hsl(192, 90%, 45%);" title="Cyan"></button>
+        <button class="swatch" data-h="263" data-s="83" style="background: hsl(263, 83%, 58%);" title="Violet"></button>
+        <button class="swatch" data-h="158" data-s="80" style="background: hsl(158, 80%, 40%);" title="Emerald"></button>
+        <button class="swatch" data-h="32" data-s="90" style="background: hsl(32, 90%, 48%);" title="Amber"></button>
+        <button class="swatch" data-h="346" data-s="82" style="background: hsl(346, 82%, 52%);" title="Rose"></button>
+      </div>
+      <div>
+        <div class="row" style="justify-content: space-between; margin-bottom: 6px; font-size: 0.85rem;">
+          <span>Custom Hue</span>
+          <span id="hueLabel">214 deg</span>
+        </div>
+        <input class="hue-slider" id="hueSlider" type="range" min="0" max="360" value="214" />
+      </div>
+      <div>
+        <div class="row" style="justify-content: space-between; margin-bottom: 6px; font-size: 0.85rem;">
+          <span>Vibrancy</span>
+          <span id="satLabel">84%</span>
+        </div>
+        <input id="satSlider" type="range" min="30" max="100" value="84" style="width: 100%;" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const chatBox = document.getElementById("chatBox");
+      const welcomeCard = document.getElementById("welcomeCard");
+      const chatInput = document.getElementById("chatInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const micBtn = document.getElementById("micBtn");
+      const orbToggleBtn = document.getElementById("orbToggleBtn");
+      const liveStrip = document.getElementById("liveStrip");
+      const liveCommentText = document.getElementById("liveCommentText");
+      const closeLiveStripBtn = document.getElementById("closeLiveStripBtn");
+
+      function safeGetStorage(key) {
+        try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch (_) { return null; }
+      }
+      function safeSetStorage(key, val) {
+        try { if (window.localStorage) window.localStorage.setItem(key, val); } catch (_) {}
+      }
+
+      // Theme & Accent State
+      function applyAccent(h, s) {
+        root.style.setProperty("--accent-h", h);
+        root.style.setProperty("--accent-s", s + "%");
+        document.getElementById("hueLabel").textContent = h + " deg";
+        document.getElementById("satLabel").textContent = s + "%";
+        document.getElementById("hueSlider").value = h;
+        document.getElementById("satSlider").value = s;
+        safeSetStorage("solvyr_accent", JSON.stringify({ h, s }));
+      }
+
+      const savedTheme = safeGetStorage("solvyr_theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        root.setAttribute("data-theme", savedTheme);
+      }
+
+      try {
+        const savedAccent = JSON.parse(safeGetStorage("solvyr_accent") || "null");
+        if (savedAccent && typeof savedAccent.h !== "undefined") {
+          applyAccent(savedAccent.h, savedAccent.s || 84);
+        }
+      } catch (_) {}
+
+      document.getElementById("themeModeBtn").addEventListener("click", () => {
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        safeSetStorage("solvyr_theme", next);
+      });
+
+      const colorModal = document.getElementById("colorModal");
+      document.getElementById("colorPickerBtn").addEventListener("click", () => colorModal.classList.add("open"));
+      document.getElementById("closeColorModalBtn").addEventListener("click", () => colorModal.classList.remove("open"));
+      colorModal.addEventListener("click", (e) => {
+        if (e.target === colorModal) colorModal.classList.remove("open");
+      });
+
+      document.querySelectorAll(".swatch").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".swatch").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          applyAccent(btn.dataset.h, btn.dataset.s);
+        });
+      });
+
+      document.getElementById("hueSlider").addEventListener("input", (e) => {
+        applyAccent(e.target.value, document.getElementById("satSlider").value);
+      });
+
+      document.getElementById("satSlider").addEventListener("input", (e) => {
+        applyAccent(document.getElementById("hueSlider").value, e.target.value);
+      });
+
+      // Exact File Download Helper
+      function downloadFile(fileName, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType || "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function downloadFullSelfHtml() {
+        const fullDoc = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        downloadFile("solvyr_ai_.html", fullDoc, "text/html;charset=utf-8");
+      }
+
+      document.getElementById("downloadSelfBtn").addEventListener("click", downloadFullSelfHtml);
+      document.getElementById("downloadFullSolvyrBtn").addEventListener("click", downloadFullSelfHtml);
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((t) => t.classList.remove("active"));
+          document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+          tab.classList.add("active");
+          const targetPanel = document.getElementById(tab.dataset.tab);
+          targetPanel.classList.add("active");
+          if (tab.dataset.tab === "studioTab" && !liveFrame.srcdoc) {
+            refreshPreview();
+          }
+          if (tab.dataset.tab === "motionTab") {
+            ensureCanvasLoop();
+          }
+        });
+      });
+
+      // Concise Solvyr AI Reply Generator + Bulb Follow-up Ideas
+      function buildConciseReply(prompt) {
+        const p = prompt.toLowerCase();
+        if (p.includes("calculator") || p.includes("app")) {
+          return {
+            text: "Done — open the App Maker & Preview tab to test and download a live HTML app immediately, or tell me the exact screen layout you want.",
+            ideas: ["Add dark/light toggle", "Add calculation history", "Export as HTML file"]
+          };
+        }
+        if (p.includes("json") || p.includes("config") || p.includes("file")) {
+          return {
+            text: "Ready — switch to File Downloader to edit and save any extension (.json, .html, .py, .kt, .md) with exact filename.",
+            ideas: ["Download JSON template", "Create README.md", "Save as HTML page"]
+          };
+        }
+        if (p.includes("tip") || p.includes("productivity")) {
+          return {
+            text: "1. Batch small tasks into 25-minute focus sprints.\n2. Keep only one priority tab open.\n3. Automate repetitive exports with reusable templates.",
+            ideas: ["Make a 25-min timer app", "Create daily checklist", "Summarize into 1 line"]
+          };
+        }
+        if (p.includes("ai") || p.includes("trend")) {
+          return {
+            text: "Key AI shifts right now: fast multimodal voice/vision models, local-first mobile tools, and instant code-to-preview workflows.",
+            ideas: ["Show mobile AI examples", "Build a prompt tester", "Give 3 key takeaways"]
+          };
+        }
+        return {
+          text: "Solvyr AI: " + prompt.trim() + "\n\nDirect summary: Request noted. Use Preview for live apps, Colors for theme accents, or tap the Bulb icon for next actions.",
+          ideas: ["Turn this into HTML app", "Save summary as file", "Give 3 quick steps"]
+        };
+      }
+
+      function appendMessage(role, text, ideas) {
+        if (welcomeCard) welcomeCard.style.display = "none";
+        const wrap = document.createElement("div");
+        wrap.className = "msg " + role;
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = text;
+        wrap.appendChild(bubble);
+
+        if (role === "ai") {
+          const actions = document.createElement("div");
+          actions.className = "msg-actions";
+
+          const bulbBtn = document.createElement("button");
+          bulbBtn.className = "mini-action";
+          bulbBtn.innerHTML = "&#128161; Suggest";
+
+          const copyBtn = document.createElement("button");
+          copyBtn.className = "mini-action";
+          copyBtn.textContent = "Copy";
+          copyBtn.addEventListener("click", () => {
+            navigator.clipboard?.writeText(text);
+            copyBtn.textContent = "Copied";
+            setTimeout(() => { copyBtn.textContent = "Copy"; }, 1200);
+          });
+
+          const suggestRow = document.createElement("div");
+          suggestRow.className = "suggest-row";
+          suggestRow.style.display = "none";
+
+          (ideas || []).forEach((idea) => {
+            const chip = document.createElement("button");
+            chip.className = "chip";
+            chip.textContent = idea;
+            chip.addEventListener("click", () => sendPrompt(idea));
+            suggestRow.appendChild(chip);
+          });
+
+          bulbBtn.addEventListener("click", () => {
+            const open = suggestRow.style.display === "flex";
+            suggestRow.style.display = open ? "none" : "flex";
+            bulbBtn.classList.toggle("active", !open);
+          });
+
+          actions.appendChild(bulbBtn);
+          actions.appendChild(copyBtn);
+          wrap.appendChild(actions);
+          wrap.appendChild(suggestRow);
+        }
+
+        chatBox.appendChild(wrap);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      function sendPrompt(rawText) {
+        const text = (rawText !== undefined ? rawText : chatInput.value).trim();
+        if (!text) return;
+        chatInput.value = "";
+        appendMessage("user", text);
+        const reply = buildConciseReply(text);
+        setTimeout(() => {
+          appendMessage("ai", reply.text, reply.ideas);
+          if (liveStrip.classList.contains("open")) {
+            liveCommentText.textContent = reply.text;
+          }
+        }, 160);
+      }
+
+      sendBtn.addEventListener("click", () => sendPrompt());
+      chatInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") sendPrompt();
+      });
+
+      document.querySelectorAll(".starter-chip").forEach((btn) => {
+        btn.addEventListener("click", () => sendPrompt(btn.textContent));
+      });
+
+      // Assistant Orb & Voice Recognition
+      orbToggleBtn.addEventListener("click", () => {
+        liveStrip.classList.toggle("open");
+        orbToggleBtn.classList.toggle("primary", liveStrip.classList.contains("open"));
+      });
+
+      closeLiveStripBtn.addEventListener("click", () => {
+        liveStrip.classList.remove("open");
+        orbToggleBtn.classList.remove("primary");
+      });
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      micBtn.addEventListener("click", () => {
+        if (!SpeechRec) {
+          liveStrip.classList.add("open");
+          liveCommentText.textContent = "Speech recognition unavailable in this browser; type your command.";
+          return;
+        }
+        const rec = new SpeechRec();
+        rec.lang = "en-US";
+        micBtn.textContent = "Listening...";
+        rec.onresult = (event) => {
+          const spoken = event.results[0][0].transcript;
+          if (/ok\s+solvyr/i.test(spoken)) {
+            liveStrip.classList.add("open");
+            orbToggleBtn.classList.add("primary");
+            const clean = spoken.replace(/ok\s+solvyr/i, "").trim();
+            if (clean) sendPrompt(clean);
+            else liveCommentText.textContent = "Solvyr Assistant turned on!";
+          } else {
+            chatInput.value = spoken;
+          }
+        };
+        rec.onend = () => { micBtn.textContent = "Mic"; };
+        rec.onerror = () => { micBtn.textContent = "Mic"; };
+        rec.start();
+      });
+
+      // App Maker & Live Preview
+      const studioCode = document.getElementById("studioCode");
+      const liveFrame = document.getElementById("liveFrame");
+      function refreshPreview() {
+        liveFrame.srcdoc = studioCode.value;
+      }
+      document.getElementById("runPreviewBtn").addEventListener("click", refreshPreview);
+
+      document.querySelectorAll(".vp-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          liveFrame.style.width = btn.dataset.width;
+        });
+      });
+
+      document.getElementById("downloadStudioAppBtn").addEventListener("click", () => {
+        const name = (document.getElementById("studioFileName").value || "app.html").trim();
+        downloadFile(name, studioCode.value, "text/html;charset=utf-8");
+      });
+
+      // Custom File Downloader
+      const customFileName = document.getElementById("customFileName");
+      const customFileContent = document.getElementById("customFileContent");
+      document.querySelectorAll(".ext-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const base = customFileName.value.split(".")[0] || "solvyr_file";
+          customFileName.value = base + "." + chip.dataset.ext;
+        });
+      });
+
+      document.getElementById("downloadCustomFileBtn").addEventListener("click", () => {
+        const name = (customFileName.value || "solvyr_file.txt").trim();
+        downloadFile(name, customFileContent.value, "text/plain;charset=utf-8");
+      });
+
+      // Animated Canvas Studio (only animates while Motion tab is active)
+      const canvas = document.getElementById("gifCanvas");
+      const ctx = canvas.getContext("2d");
+      let animMode = "orbit";
+      let tick = 0;
+      let canvasLoopRunning = false;
+
+      document.querySelectorAll(".anim-chip").forEach((chip) => {
+        chip.addEventListener("click", () => { animMode = chip.dataset.mode; });
+      });
+
+      document.getElementById("saveCanvasPngBtn").addEventListener("click", () => {
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "solvyr_motion.png";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+      });
+
+      function ensureCanvasLoop() {
+        if (!canvasLoopRunning) {
+          canvasLoopRunning = true;
+          requestAnimationFrame(renderCanvas);
+        }
+      }
+
+      function renderCanvas() {
+        if (!document.getElementById("motionTab").classList.contains("active") || document.hidden) {
+          canvasLoopRunning = false;
+          return;
+        }
+        tick += 0.04;
+        const w = canvas.width;
+        const h = canvas.height;
+        const hue = getComputedStyle(root).getPropertyValue("--accent-h").trim() || "214";
+        ctx.fillStyle = "rgba(8, 13, 24, 0.28)";
+        ctx.fillRect(0, 0, w, h);
+
+        if (animMode === "orbit") {
+          for (let i = 0; i < 6; i++) {
+            const ang = tick + (i * Math.PI) / 3;
+            const x = w / 2 + Math.cos(ang) * 70;
+            const y = h / 2 + Math.sin(ang * 1.4) * 42;
+            ctx.beginPath();
+            ctx.arc(x, y, 7, 0, Math.PI * 2);
+            ctx.fillStyle = `hsl(${(+hue + i * 24) % 360}, 90%, 62%)`;
+            ctx.fill();
+          }
+        } else if (animMode === "wave") {
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 6) {
+            const y = h / 2 + Math.sin(x * 0.03 + tick * 2) * 38;
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = `hsl(${hue}, 90%, 60%)`;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        } else {
+          for (let i = 0; i < 14; i++) {
+            const r = ((tick * 35 + i * 14) % 90);
+            const ang = i * 0.45 + tick * 0.3;
+            ctx.beginPath();
+            ctx.arc(w / 2 + Math.cos(ang) * r, h / 2 + Math.sin(ang) * r, 4, 0, Math.PI * 2);
+            ctx.fillStyle = `hsl(${(+hue + i * 18) % 360}, 92%, 65%)`;
+            ctx.fill();
+          }
+        }
+        requestAnimationFrame(renderCanvas);
+      }
+    })();
+  </script>
+</body>
+</html>
